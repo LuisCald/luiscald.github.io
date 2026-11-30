@@ -86,7 +86,7 @@ permalink: /
   <li>
     <a class="paper-title" href="/spacereg/" target="_blank" rel="noopener noreferrer">Spatial Standard Errors for Several Commonly Used M-estimators</a>
     <div class="meta">Authors: Luis Calderon and Leander Heldring</div>
-    <div class="meta">Status: R&amp;R at the International Journal of Computational Economics and Econometrics</div>
+    <div class="meta">Status: Accepted at the International Journal of Computational Economics and Econometrics</div>
     <div class="paper-links">
       <a class="paper-link" href="/pdfs/Conley_nonlinear.pdf" target="_blank" rel="noopener noreferrer">Paper</a>
       <a class="paper-link" href="/spacereg/" target="_blank" rel="noopener noreferrer">Website</a>
