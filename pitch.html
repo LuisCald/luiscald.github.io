@@ -1,0 +1,174 @@
+---
+layout: default
+title: "Job Market Pitch"
+permalink: /pitch/
+sitemap: false
+---
+
+<style>
+  .pitch-intro { max-width: 760px; }
+  .pitch-intro p { margin: var(--sp-2) 0; }
+  .pitch-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0 var(--sp-6); }
+  .pitch-links a {
+    display: inline-block; padding: var(--sp-2) var(--sp-4); font-family: var(--font-ui); font-size: var(--fs-sm);
+    color: var(--color-link); border: 1.5px solid var(--color-link); border-radius: 999px; text-decoration: none;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+  .pitch-links a:hover { color: var(--color-surface); background: var(--color-link); }
+  .pitch-note { font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--color-text-secondary); }
+  .pitch-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+  .pitch-day { background: var(--color-surface-card); border-radius: var(--radius-md); padding: var(--sp-3); }
+  .pitch-day h3 { font-family: var(--font-ui); font-size: var(--fs-base); margin: 0 0 var(--sp-2); }
+  .pitch-slot {
+    display: block; width: 100%; margin: 0 0 var(--sp-2); padding: var(--sp-2); text-align: left; cursor: pointer;
+    font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--color-text);
+    background: var(--color-surface); border: 1.5px solid #d5dbe3; border-radius: var(--radius-sm);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  }
+  .pitch-slot:hover:not(:disabled) { border-color: var(--color-link); background: var(--color-surface-card-hover); }
+  .pitch-slot .t { font-weight: 600; display: block; }
+  .pitch-slot .loc { color: var(--color-text-muted); display: block; font-size: 0.8rem; }
+  .pitch-slot .left { color: var(--color-link); display: block; }
+  .pitch-slot:disabled { cursor: not-allowed; opacity: 0.55; }
+  .pitch-slot:disabled .left { color: var(--color-text-muted); }
+  .pitch-slot.selected { border-color: var(--color-link); background: var(--color-surface-card-hover); box-shadow: 0 0 0 2px var(--color-link) inset; }
+  .pitch-form, .pitch-done {
+    margin-top: var(--sp-6); padding: var(--sp-4) var(--sp-6); background: var(--color-surface-card);
+    border-radius: var(--radius-md); max-width: 560px; font-family: var(--font-ui);
+  }
+  .pitch-form label { display: block; font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-1); color: var(--color-text-secondary); }
+  .pitch-form input {
+    width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); font: inherit; font-size: var(--fs-base);
+    border: 1.5px solid #d5dbe3; border-radius: var(--radius-sm); background: var(--color-surface);
+  }
+  .pitch-form button[type=submit] {
+    margin-top: var(--sp-4); padding: var(--sp-2) var(--sp-6); font: inherit; font-weight: 600; cursor: pointer;
+    color: var(--color-surface); background: var(--color-link); border: 0; border-radius: 999px;
+  }
+  .pitch-form button[type=submit]:disabled { opacity: 0.6; cursor: wait; }
+  .pitch-error { color: #a12a2a; font-size: var(--fs-sm); margin-top: var(--sp-2); }
+  .pitch-done a { color: var(--color-link); word-break: break-all; }
+  @media (max-width: 800px) { .pitch-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="pitch-intro">
+  <h1>Job Market Paper Pitch</h1>
+  <p>I am on the 2026&ndash;2027 job market and am presenting my job market paper, <em>Distributional Dynamics</em> (with Christian Bayer and Moritz Kuhn), over Zoom. Each session lasts one hour, with a short presentation followed by questions and discussion, and seats up to five people.</p>
+  <p>Pick a slot below. The Zoom link appears right after you book and is also sent to you by email.</p>
+  <div class="pitch-links">
+    <a href="/pdfs/BCK_DD.pdf" target="_blank" rel="noopener noreferrer">Job Market Paper</a>
+    <a href="https://www.distributionaldynamics.com/" target="_blank" rel="noopener noreferrer">Paper website</a>
+    <a href="/pdfs/Luis_CV.pdf" target="_blank" rel="noopener noreferrer">CV</a>
+    <a href="/#research" target="_blank" rel="noopener noreferrer">Other papers</a>
+  </div>
+</div>
+
+<p class="pitch-note" id="pitch-tz">All times are Berlin time (CET).</p>
+<div class="pitch-grid" id="pitch-grid"><p class="pitch-note">Loading available slots&hellip;</p></div>
+
+<form class="pitch-form" id="pitch-form" hidden>
+  <strong id="pitch-chosen"></strong>
+  <label for="pf-name">Name</label>
+  <input id="pf-name" required maxlength="100" autocomplete="name">
+  <label for="pf-email">Email</label>
+  <input id="pf-email" type="email" required maxlength="100" autocomplete="email">
+  <label for="pf-inst">Institution</label>
+  <input id="pf-inst" maxlength="150" autocomplete="organization">
+  <button type="submit" id="pf-submit">Book this slot</button>
+  <div class="pitch-error" id="pf-error" role="alert"></div>
+</form>
+
+<div class="pitch-done" id="pitch-done" hidden></div>
+
+<script>
+(function () {
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzlqBQPDIMhoiA6_qS_Sk1QSH_rjxMS9gTxzeyBy3eJFbCnET_UImRb7QF5DKdXpjAAjQ/exec';
+  var DAYS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
+  var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+  var CAP = 5, counts = {}, chosen = null;
+  var grid = document.getElementById('pitch-grid'), form = document.getElementById('pitch-form');
+  var err = document.getElementById('pf-error'), done = document.getElementById('pitch-done');
+  var viewerTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var showLocal = viewerTZ && viewerTZ !== 'Europe/Berlin';
+
+  function pad(h) { return (h < 10 ? '0' : '') + h; }
+  function idOf(d, h) { return d + 'T' + pad(h) + ':00'; }
+  function dateOf(id) { return new Date(id + ':00+01:00'); }
+  function fmtDay(d) { return new Date(d + 'T12:00:00+01:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' }); }
+  function fmtLocal(id) {
+    var s = dateOf(id), e = new Date(s.getTime() + 3600000);
+    var o = { hour: '2-digit', minute: '2-digit' };
+    return s.toLocaleTimeString([], o) + '–' + e.toLocaleTimeString([], o) + ' your time';
+  }
+  function label(id) { var h = +id.slice(11, 13); return fmtDay(id.slice(0, 10)) + ', ' + pad(h) + ':00–' + pad(h + 1) + ':00 Berlin time'; }
+
+  if (showLocal) document.getElementById('pitch-tz').textContent = 'Times are Berlin time (CET); your local time (' + viewerTZ + ') is shown below each slot.';
+
+  function render() {
+    grid.innerHTML = '';
+    var now = Date.now();
+    DAYS.forEach(function (d) {
+      var col = document.createElement('div'); col.className = 'pitch-day';
+      var h3 = document.createElement('h3'); h3.textContent = fmtDay(d); col.appendChild(h3);
+      HOURS.forEach(function (h) {
+        var id = idOf(d, h), left = CAP - (counts[id] || 0), past = dateOf(id).getTime() < now;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'pitch-slot' + (chosen === id ? ' selected' : '');
+        b.disabled = left <= 0 || past;
+        b.innerHTML = '<span class="t">' + pad(h) + ':00–' + pad(h + 1) + ':00</span>' +
+          (showLocal ? '<span class="loc">' + fmtLocal(id) + '</span>' : '') +
+          '<span class="left">' + (past ? 'Past' : left <= 0 ? 'Full' : left + ' of ' + CAP + ' seats left') + '</span>';
+        b.addEventListener('click', function () { pick(id); });
+        col.appendChild(b);
+      });
+      grid.appendChild(col);
+    });
+  }
+
+  function pick(id) {
+    chosen = id; render();
+    document.getElementById('pitch-chosen').textContent = label(id);
+    err.textContent = ''; form.hidden = false; done.hidden = true;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('pf-name').focus({ preventScroll: true });
+  }
+
+  function load() {
+    if (ENDPOINT.indexOf('http') !== 0) { render(); return; }
+    fetch(ENDPOINT).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.counts) { counts = j.counts; CAP = j.capacity || CAP; }
+      render();
+    }).catch(function () { render(); });
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!chosen) return;
+    var btn = document.getElementById('pf-submit'); btn.disabled = true; err.textContent = '';
+    var payload = {
+      slot: chosen,
+      name: document.getElementById('pf-name').value,
+      email: document.getElementById('pf-email').value,
+      institution: document.getElementById('pf-inst').value
+    };
+    fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        btn.disabled = false;
+        if (j.counts) counts = j.counts;
+        if (!j.ok) { err.textContent = j.error || 'Booking failed.'; render(); return; }
+        form.hidden = true; done.hidden = false;
+        done.innerHTML = '';
+        var h = document.createElement('strong'); h.textContent = (j.already ? 'You are already booked: ' : 'You are booked: ') + label(j.slot); done.appendChild(h);
+        var p = document.createElement('p'); p.innerHTML = 'Join Zoom: <a target="_blank" rel="noopener noreferrer"></a><br>Meeting ID: <span></span><br>Passcode: <span></span>';
+        var a = p.querySelector('a'); a.href = j.zoom; a.textContent = j.zoom;
+        var sp = p.querySelectorAll('span'); sp[0].textContent = j.zoomId; sp[1].textContent = j.zoomPass;
+        done.appendChild(p);
+        var p2 = document.createElement('p'); p2.className = 'pitch-note'; p2.textContent = 'A confirmation with these details has been sent to your email. Looking forward to it!'; done.appendChild(p2);
+        chosen = null; render();
+      })
+      .catch(function () { btn.disabled = false; err.textContent = 'Could not reach the booking server. Please try again or email luis.calderon@uni-bonn.de.'; });
+  });
+
+  load();
+})();
+</script>
