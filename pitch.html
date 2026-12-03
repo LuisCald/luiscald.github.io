@@ -54,7 +54,7 @@ sitemap: false
 <div class="pitch-intro">
   <h1>Job Market Paper Pitch</h1>
   <p>I am on the 2026&ndash;2027 job market and am presenting my job market paper, <em>Distributional Dynamics</em> (with Christian Bayer and Moritz Kuhn), over Zoom. Each session lasts one hour, with a short presentation followed by questions and discussion, and seats up to five people.</p>
-  <p>Pick a slot below. The Zoom link appears right after you book and is also sent to you by email.</p>
+  <p>Pick an hour below and, if you like, tell me the exact time within it that suits you. If your time crosses the hour (say 14:45–15:15), please book both hours. The Zoom link appears right after you book and is also sent to you by email.</p>
   <div class="pitch-links">
     <a href="/pdfs/BCK_DD.pdf" target="_blank" rel="noopener noreferrer">Job Market Paper</a>
     <a href="https://www.distributionaldynamics.com/" target="_blank" rel="noopener noreferrer">Paper website</a>
@@ -74,6 +74,8 @@ sitemap: false
   <input id="pf-email" type="email" required maxlength="100" autocomplete="email">
   <label for="pf-inst">Institution</label>
   <input id="pf-inst" maxlength="150" autocomplete="organization">
+  <label for="pf-note">Exact time within the hour (optional)</label>
+  <input id="pf-note" maxlength="100" placeholder="e.g. 14:15–14:45">
   <button type="submit" id="pf-submit">Book this slot</button>
   <div class="pitch-error" id="pf-error" role="alert"></div>
 </form>
@@ -127,6 +129,7 @@ sitemap: false
   function pick(id) {
     chosen = id; render();
     document.getElementById('pitch-chosen').textContent = label(id);
+    document.getElementById('pf-note').value = '';
     err.textContent = ''; form.hidden = false; done.hidden = true;
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     document.getElementById('pf-name').focus({ preventScroll: true });
@@ -148,7 +151,8 @@ sitemap: false
       slot: chosen,
       name: document.getElementById('pf-name').value,
       email: document.getElementById('pf-email').value,
-      institution: document.getElementById('pf-inst').value
+      institution: document.getElementById('pf-inst').value,
+      note: document.getElementById('pf-note').value
     };
     fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); })
