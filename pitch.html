@@ -48,13 +48,18 @@ sitemap: false
   .pitch-form button[type=submit]:disabled { opacity: 0.6; cursor: wait; }
   .pitch-error { color: #a12a2a; font-size: var(--fs-sm); margin-top: var(--sp-2); }
   .pitch-done a { color: var(--color-link); word-break: break-all; }
+  .pitch-chosen { margin: var(--sp-2) 0 0; padding-left: var(--sp-6); }
+  .pitch-form { position: sticky; bottom: var(--sp-3); box-shadow: var(--shadow-md); }
+  .pitch-cal { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .pitch-cal a { display: inline-block; padding: var(--sp-1) var(--sp-3); border: 1.5px solid var(--color-link); border-radius: 999px; font-size: var(--fs-sm); text-decoration: none; }
+  .pitch-slot .check { float: right; color: var(--color-link); font-weight: 700; }
   @media (max-width: 800px) { .pitch-grid { grid-template-columns: 1fr; } }
 </style>
 
 <div class="pitch-intro">
   <h1>Job Market Paper Pitch</h1>
   <p>I am on the 2026&ndash;2027 job market and am presenting my job market paper, <em>Distributional Dynamics</em> (with Christian Bayer and Moritz Kuhn), over Zoom. Each session lasts one hour, with a short presentation followed by questions and discussion, and seats up to five people.</p>
-  <p>Pick an hour below and, if you like, tell me the exact time within it that suits you. If your time crosses the hour (say 14:45–15:15), please book both hours. The Zoom link appears right after you book and is also sent to you by email.</p>
+  <p><strong>How to book:</strong> click one or more hours below, enter your name and email, and press <em>Book</em>. If your time crosses the hour (say 14:45&ndash;15:15), select both hours. You can tell me the exact time within the hour in the form. The Zoom link appears right away and is also sent to you by email.</p>
   <div class="pitch-links">
     <a href="/pdfs/BCK_DD.pdf" target="_blank" rel="noopener noreferrer">Job Market Paper</a>
     <a href="https://www.distributionaldynamics.com/" target="_blank" rel="noopener noreferrer">Paper website</a>
@@ -67,16 +72,17 @@ sitemap: false
 <div class="pitch-grid" id="pitch-grid"><p class="pitch-note">Loading available slots&hellip;</p></div>
 
 <form class="pitch-form" id="pitch-form" hidden>
-  <strong id="pitch-chosen"></strong>
+  <strong>Your selection</strong>
+  <ul id="pitch-chosen" class="pitch-chosen"></ul>
   <label for="pf-name">Name</label>
   <input id="pf-name" required maxlength="100" autocomplete="name">
   <label for="pf-email">Email</label>
   <input id="pf-email" type="email" required maxlength="100" autocomplete="email">
-  <label for="pf-inst">Institution</label>
+  <label for="pf-inst">Institution (optional)</label>
   <input id="pf-inst" maxlength="150" autocomplete="organization">
   <label for="pf-note">Exact time within the hour (optional)</label>
   <input id="pf-note" maxlength="100" placeholder="e.g. 14:15–14:45">
-  <button type="submit" id="pf-submit">Book this slot</button>
+  <button type="submit" id="pf-submit">Book</button>
   <div class="pitch-error" id="pf-error" role="alert"></div>
 </form>
 
@@ -87,24 +93,35 @@ sitemap: false
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzlqBQPDIMhoiA6_qS_Sk1QSH_rjxMS9gTxzeyBy3eJFbCnET_UImRb7QF5DKdXpjAAjQ/exec';
   var DAYS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
   var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
-  var CAP = 5, counts = {}, chosen = null;
-  var grid = document.getElementById('pitch-grid'), form = document.getElementById('pitch-form');
-  var err = document.getElementById('pf-error'), done = document.getElementById('pitch-done');
+  var CAP = 5, counts = {}, chosen = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('pitch-grid'), form = $('pitch-form'), err = $('pf-error'), done = $('pitch-done');
   var viewerTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
   var showLocal = viewerTZ && viewerTZ !== 'Europe/Berlin';
+  var FIELDS = ['pf-name', 'pf-email', 'pf-inst'];
 
   function pad(h) { return (h < 10 ? '0' : '') + h; }
   function idOf(d, h) { return d + 'T' + pad(h) + ':00'; }
   function dateOf(id) { return new Date(id + ':00+01:00'); }
   function fmtDay(d) { return new Date(d + 'T12:00:00+01:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' }); }
+  function hm(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }); }
   function fmtLocal(id) {
-    var s = dateOf(id), e = new Date(s.getTime() + 3600000);
-    var o = { hour: '2-digit', minute: '2-digit' };
+    var s = dateOf(id), e = new Date(s.getTime() + 3600000), o = { hour: '2-digit', minute: '2-digit' };
     return s.toLocaleTimeString([], o) + '–' + e.toLocaleTimeString([], o) + ' your time';
   }
-  function label(id) { var h = +id.slice(11, 13); return fmtDay(id.slice(0, 10)) + ', ' + pad(h) + ':00–' + pad(h + 1) + ':00 Berlin time'; }
+  function blocks(ids) {
+    var out = [], cur = null;
+    ids.slice().sort().forEach(function (id) {
+      var t = dateOf(id).getTime();
+      if (cur && t === cur.end) cur.end = t + 3600000; else { cur = { start: t, end: t + 3600000, day: id.slice(0, 10) }; out.push(cur); }
+    });
+    return out;
+  }
+  function blockLabel(b) { return fmtDay(b.day) + ', ' + hm(b.start) + '–' + hm(b.end) + ' Berlin time'; }
 
-  if (showLocal) document.getElementById('pitch-tz').textContent = 'Times are Berlin time (CET); your local time (' + viewerTZ + ') is shown below each slot.';
+  try { FIELDS.forEach(function (f) { var v = localStorage.getItem('pitch_' + f); if (v) $(f).value = v; }); } catch (e) {}
+
+  if (showLocal) $('pitch-tz').textContent = 'Times are Berlin time (CET); your local time (' + viewerTZ + ') is shown below each slot.';
 
   function render() {
     grid.innerHTML = '';
@@ -113,64 +130,83 @@ sitemap: false
       var col = document.createElement('div'); col.className = 'pitch-day';
       var h3 = document.createElement('h3'); h3.textContent = fmtDay(d); col.appendChild(h3);
       HOURS.forEach(function (h) {
-        var id = idOf(d, h), left = CAP - (counts[id] || 0), past = dateOf(id).getTime() < now;
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'pitch-slot' + (chosen === id ? ' selected' : '');
-        b.disabled = left <= 0 || past;
-        b.innerHTML = '<span class="t">' + pad(h) + ':00–' + pad(h + 1) + ':00</span>' +
+        var id = idOf(d, h), left = CAP - (counts[id] || 0), past = dateOf(id).getTime() < now, sel = chosen.indexOf(id) >= 0;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'pitch-slot' + (sel ? ' selected' : '');
+        b.disabled = (left <= 0 || past) && !sel;
+        b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+        b.innerHTML = (sel ? '<span class="check">✓</span>' : '') + '<span class="t">' + pad(h) + ':00–' + pad(h + 1) + ':00</span>' +
           (showLocal ? '<span class="loc">' + fmtLocal(id) + '</span>' : '') +
           '<span class="left">' + (past ? 'Past' : left <= 0 ? 'Full' : left + ' of ' + CAP + ' seats left') + '</span>';
-        b.addEventListener('click', function () { pick(id); });
+        b.addEventListener('click', function () { toggle(id); });
         col.appendChild(b);
       });
       grid.appendChild(col);
     });
   }
 
-  function pick(id) {
-    chosen = id; render();
-    document.getElementById('pitch-chosen').textContent = label(id);
-    document.getElementById('pf-note').value = '';
-    err.textContent = ''; form.hidden = false; done.hidden = true;
-    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    document.getElementById('pf-name').focus({ preventScroll: true });
+  function toggle(id) {
+    var i = chosen.indexOf(id);
+    if (i >= 0) chosen.splice(i, 1); else chosen.push(id);
+    render(); err.textContent = '';
+    var ul = $('pitch-chosen'); ul.innerHTML = '';
+    blocks(chosen).forEach(function (b) { var li = document.createElement('li'); li.textContent = blockLabel(b); ul.appendChild(li); });
+    form.hidden = chosen.length === 0;
+    if (chosen.length) done.hidden = true;
   }
 
   function load() {
-    if (ENDPOINT.indexOf('http') !== 0) { render(); return; }
     fetch(ENDPOINT).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.counts) { counts = j.counts; CAP = j.capacity || CAP; }
       render();
     }).catch(function () { render(); });
   }
 
+  function gcal(b) {
+    var f = function (t) { return new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Job market pitch – Luis Calderon') +
+      '&dates=' + f(b.start) + '/' + f(b.end) + '&details=' + encodeURIComponent(window._pitchZoom || '');
+  }
+  function ics(bs, z) {
+    var f = function (t) { return new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//luiscald//pitch//EN'];
+    bs.forEach(function (b, i) {
+      L.push('BEGIN:VEVENT', 'UID:pitch-' + b.start + '-' + i + '@luiscald.github.io', 'DTSTAMP:' + f(Date.now()), 'DTSTART:' + f(b.start), 'DTEND:' + f(b.end),
+        'SUMMARY:Job market pitch – Luis Calderon', 'LOCATION:' + z, 'DESCRIPTION:' + (window._pitchZoom || '').replace(/\n/g, '\\n'), 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' }));
+  }
+
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    if (!chosen) return;
-    var btn = document.getElementById('pf-submit'); btn.disabled = true; err.textContent = '';
-    var payload = {
-      slot: chosen,
-      name: document.getElementById('pf-name').value,
-      email: document.getElementById('pf-email').value,
-      institution: document.getElementById('pf-inst').value,
-      note: document.getElementById('pf-note').value
-    };
+    if (!chosen.length) return;
+    var btn = $('pf-submit'); btn.disabled = true; btn.textContent = 'Booking…'; err.textContent = '';
+    try { FIELDS.forEach(function (f) { localStorage.setItem('pitch_' + f, $(f).value); }); } catch (e) {}
+    var payload = { slots: chosen.slice(), name: $('pf-name').value, email: $('pf-email').value, institution: $('pf-inst').value, note: $('pf-note').value };
     fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        btn.disabled = false;
+        btn.disabled = false; btn.textContent = 'Book';
         if (j.counts) counts = j.counts;
         if (!j.ok) { err.textContent = j.error || 'Booking failed.'; render(); return; }
-        form.hidden = true; done.hidden = false;
-        done.innerHTML = '';
-        var h = document.createElement('strong'); h.textContent = (j.already ? 'You are already booked: ' : 'You are booked: ') + label(j.slot); done.appendChild(h);
+        var booked = j.slots || (j.slot ? [j.slot] : payload.slots), bs = blocks(booked);
+        window._pitchZoom = 'Zoom: ' + j.zoom + '\nMeeting ID: ' + j.zoomId + '\nPasscode: ' + j.zoomPass;
+        form.hidden = true; done.hidden = false; done.innerHTML = '';
+        var h = document.createElement('strong'); h.textContent = j.already ? 'You were already booked for:' : 'You are booked for:'; done.appendChild(h);
+        var ul = document.createElement('ul'); bs.forEach(function (b) { var li = document.createElement('li'); li.textContent = blockLabel(b); ul.appendChild(li); }); done.appendChild(ul);
         var p = document.createElement('p'); p.innerHTML = 'Join Zoom: <a target="_blank" rel="noopener noreferrer"></a><br>Meeting ID: <span></span><br>Passcode: <span></span>';
         var a = p.querySelector('a'); a.href = j.zoom; a.textContent = j.zoom;
         var sp = p.querySelectorAll('span'); sp[0].textContent = j.zoomId; sp[1].textContent = j.zoomPass;
         done.appendChild(p);
+        var cal = document.createElement('div'); cal.className = 'pitch-cal';
+        bs.forEach(function (b) { var g = document.createElement('a'); g.href = gcal(b); g.target = '_blank'; g.rel = 'noopener noreferrer'; g.textContent = 'Add to Google Calendar' + (bs.length > 1 ? ' (' + hm(b.start) + ')' : ''); cal.appendChild(g); });
+        var o = document.createElement('a'); o.href = ics(bs, j.zoom); o.download = 'job-market-pitch.ics'; o.textContent = 'Add to Outlook / Apple Calendar'; cal.appendChild(o);
+        done.appendChild(cal);
         var p2 = document.createElement('p'); p2.className = 'pitch-note'; p2.textContent = 'A confirmation with these details has been sent to your email. Looking forward to it!'; done.appendChild(p2);
-        chosen = null; render();
+        chosen = []; $('pf-note').value = ''; render();
+        done.scrollIntoView({ behavior: 'smooth', block: 'center' });
       })
-      .catch(function () { btn.disabled = false; err.textContent = 'Could not reach the booking server. Please try again or email luis.calderon@uni-bonn.de.'; });
+      .catch(function () { btn.disabled = false; btn.textContent = 'Book'; err.textContent = 'Could not reach the booking server. Please try again or email luis.calderon@uni-bonn.de.'; });
   });
 
   load();
