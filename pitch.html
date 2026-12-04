@@ -94,6 +94,7 @@ sitemap: false
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzlqBQPDIMhoiA6_qS_Sk1QSH_rjxMS9gTxzeyBy3eJFbCnET_UImRb7QF5DKdXpjAAjQ/exec';
   var DAYS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
   var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+  var BLOCKED = ['2026-12-09T08:00', '2026-12-09T09:00', '2026-12-09T10:00', '2026-12-09T11:00', '2026-12-09T12:00', '2026-12-09T13:00', '2026-12-09T14:00', '2026-12-09T17:00', '2026-12-09T18:00'];
   var CAP = 2, counts = {}, chosen = [];
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('pitch-grid'), form = $('pitch-form'), err = $('pf-error'), done = $('pitch-done');
@@ -132,12 +133,13 @@ sitemap: false
       var h3 = document.createElement('h3'); h3.textContent = fmtDay(d); col.appendChild(h3);
       HOURS.forEach(function (h) {
         var id = idOf(d, h), left = CAP - (counts[id] || 0), past = dateOf(id).getTime() < now, sel = chosen.indexOf(id) >= 0;
+        var off = BLOCKED.indexOf(id) >= 0;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'pitch-slot' + (sel ? ' selected' : '');
-        b.disabled = (left <= 0 || past) && !sel;
+        b.disabled = (left <= 0 || past || off) && !sel;
         b.setAttribute('aria-pressed', sel ? 'true' : 'false');
         b.innerHTML = (sel ? '<span class="check">✓</span>' : '') + '<span class="t">' + pad(h) + ':00–' + pad(h + 1) + ':00</span>' +
           (showLocal ? '<span class="loc">' + fmtLocal(id) + '</span>' : '') +
-          '<span class="left">' + (past ? 'Past' : left <= 0 ? 'Full' : left + ' of ' + CAP + ' seats left') + '</span>';
+          '<span class="left">' + (off ? 'Unavailable' : past ? 'Past' : left <= 0 ? 'Full' : left + ' of ' + CAP + ' seats left') + '</span>';
         b.addEventListener('click', function () { toggle(id); });
         col.appendChild(b);
       });
