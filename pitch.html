@@ -94,7 +94,7 @@ sitemap: false
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzlqBQPDIMhoiA6_qS_Sk1QSH_rjxMS9gTxzeyBy3eJFbCnET_UImRb7QF5DKdXpjAAjQ/exec';
   var DAYS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
   var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
-  var CAP = 5, counts = {}, chosen = [];
+  var CAP = 2, counts = {}, chosen = [];
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('pitch-grid'), form = $('pitch-form'), err = $('pf-error'), done = $('pitch-done');
   var viewerTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
